@@ -38,3 +38,17 @@ This checkout has no Git metadata, so no existing commit convention can be infer
 ## Configuration & Data Safety
 
 Keep API credentials outside tracked files. Preserve the planned review-before-apply workflow, and validate writes using disposable audio fixtures before touching a personal library.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs are tracked as GitHub Issues in `mak017/foobar-tagger` using the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Uses the default five triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root, created lazily when needed). See `docs/agents/domain.md`.
