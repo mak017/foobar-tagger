@@ -52,3 +52,27 @@ Uses the default five triage labels (`needs-triage`, `needs-info`, `ready-for-ag
 ### Domain docs
 
 Single-context layout (`GLOSSARY.md` and `docs/adr/` at the repo root, created lazily when needed). See `docs/agents/domain.md`.
+
+## Workflow: which skill comes next
+
+The team's path through the `mattpocock-skills`.
+Pick the path per piece of work:
+
+1. One decided behaviour? **Tiny:** grill (optional) → `/tdd` → `/clear` → `/code-review high` → `/pr`
+2. Fits one context window? **One session:** `/grill-with-docs` → `/implement` → `/clear` → `/code-review high` → `/pr`
+3. Path to done not visible? **Huge & foggy:** `/wayfinder` → the map's tickets → `/to-spec` → `/to-tickets` → build → `/clear` → `/code-review high` → `/pr`
+4. About 5+ tickets in a real dependency graph? **Parallel:** `/grill-with-docs` → `/to-spec` → `/to-tickets` → `/implement-spec` → `/clear` → `/code-review high` → `/pr`.
+   Otherwise **Main flow:** the same, with `/implement #N` per ticket instead of `/implement-spec`.
+
+- **Always name the next step.** When a step finishes, end the reply with the
+  next step on the chosen path and the exact command to type. `/to-spec`,
+  `/to-tickets`, `/implement` and `/implement-spec` start only when the user
+  types them, so suggest them; never stand in for them.
+- **A finished wayfinder map hands off to `/to-spec`** (then `/to-tickets`), not
+  to a hand-written plan. Specs and tickets live on GitHub Issues;
+  `docs/superpowers/` is gitignored and holds local drafts only.
+- **Jira holds the deliverable** (the story QA tests), and every GitHub issue and
+  PR references its key. Slices stay GitHub sub-issues; Jira sub-tasks only when
+  the user asks (Routing rule, `docs/agents/issue-tracker.md`).
+- **Cite, don't restate:** specs and tickets cite the decision, spec section or
+  `file:line` they rest on.
