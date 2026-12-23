@@ -195,11 +195,11 @@ flag release-wide inconsistencies after partial application.
 
 The current writer uses FLAC Vorbis comments `ARTIST`, `TITLE`, `ALBUM`,
 `ALBUMARTIST`, `RELEASETYPE`, `DATE`, `RELEASE DATE`, `GENRE`, `TRACKNUMBER`, `TOTALTRACKS`,
-`DISCNUMBER`, `TOTALDISCS`, `VINYLSIDE`, `VINYLTRACKNUMBER`, `ORGANIZATION`,
+`DISCNUMBER`, `TOTALDISCS`, `VINYLSIDE`, `VINYLTRACKNUMBER`, `LABEL`,
 `CATALOGNUMBER`, `RELEASECOUNTRY`, `MEDIATYPE`, `DISCSUBTITLE`, and `BPM` for the implemented rules.
-It recognizes `ALBUM ARTIST`, `TRACKTOTAL`, `DISCTOTAL`, and `LABEL`
+It recognizes `ALBUM ARTIST`, `TRACKTOTAL`, `DISCTOTAL`, and `ORGANIZATION`
 as aliases and removes them when an approved change replaces or
-deletes their logical field. The mappings have been round-tripped with Mutagen
+deletes their logical field. (foobar2000 maps `ORGANIZATION` to `PUBLISHER`.) The mappings have been round-tripped with Mutagen
 on disposable FLACs. Checking them in foobar2000 remains pending.
 
 After an interruption, reopen the release and choose **Staging files**. Review
@@ -245,7 +245,7 @@ $releaseCopy = 'C:\Music\Test Copies\Your copied release'
 5. **Read the result in foobar2000.** Open the copies after applying and
    right-click a track to see **Properties**. Compare Title, Album, Date, Genre,
    track numbers, and the changed edition tags with the approved diff. Look for
-   the label under `ORGANIZATION` if your view shows raw comment names. Check
+   the label under `LABEL` (`ORGANIZATION` is treated as a legacy alias because foobar2000 maps it to `<PUBLISHER>`). Check
    the cover and confirm that no staging files remain after a successful write.
    [foobar2000 Properties help](https://www.foobar2000.org/FAQ)
 
@@ -366,12 +366,14 @@ in that case; recompute and review the proposal after changing inputs.
 `None` means no override. Use `genre_action="delete"` to request removal from
 the entire release or `genre_action="skip"` to keep the existing tags.
 
-The accepted vocabulary defaults to empty, deliberately admitting no style until
-configured. Add individual Discogs-style names explicitly. Vocabulary names and
-mapping targets cannot be empty, padded, or comma-containing. A configured mapping
-whose target is not accepted stays unresolved when used. Existing physical
-multi-valued genres are compared with the required single text value and proposed
-for conversion rather than treated as already compliant.
+By default, `accepted_styles` is empty and valid Discogs styles (and explicitly
+mapped store targets or valid manual styles) are accepted directly. Configure
+`accepted_styles` (or `--accept-style`) to optionally restrict styles to an
+explicit allowlist. Vocabulary names, mapping targets, and resolved style names
+cannot be empty, padded, or comma-containing. A configured mapping whose target
+is not accepted stays unresolved when used. Existing physical multi-valued genres
+are compared with the required single text value and proposed for conversion
+rather than treated as already compliant.
 
 ## Supplying release dates
 

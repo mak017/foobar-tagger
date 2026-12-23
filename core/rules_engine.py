@@ -763,7 +763,11 @@ def propose_metadata(context: ReleaseContext, policy: MetadataPolicy) -> Metadat
             reason = "Apply the explicitly selected release-wide genres after vocabulary validation."
         if len({tuple(dict.fromkeys(s.styles)) for s in preferred_sources}) > 1:
             problem = ("GENRE_SOURCE_CONFLICT", f"Select between conflicting genre sources: {preferred_sources!r}")
-        if problem is None and any(style not in policy.accepted_styles for style in styles):
+        if problem is None and any(
+            not isinstance(style, str) or not style or style != style.strip() or "," in style for style in styles
+        ):
+            problem = ("GENRE_STYLE_NOT_ACCEPTED", "Style names must be nonempty, trimmed, individual names without commas.")
+        elif problem is None and policy.accepted_styles and any(style not in policy.accepted_styles for style in styles):
             problem = ("GENRE_STYLE_NOT_ACCEPTED", "Choose styles from the configured accepted vocabulary.")
         deleting = context.genre_action == "delete"
         if deleting:

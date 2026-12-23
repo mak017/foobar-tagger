@@ -93,7 +93,7 @@ class FlacAcceptanceTests(unittest.TestCase):
             self.assertEqual((root / cover.filename).read_bytes(), cover.data)
             self.assertEqual(second.read_bytes(), before_art[second])
             written = FLAC(str(first))
-            self.assertEqual(written["ORGANIZATION"], ["Signal Records"])
+            self.assertEqual(written["LABEL"], ["Signal Records"])
             self.assertEqual(written["CATALOGNUMBER"], ["SIG-42"])
             self.assertEqual(written["TOTALTRACKS"], ["2"])
             self.assertEqual([(picture.type, picture.width, picture.height, picture.data) for picture in written.pictures],

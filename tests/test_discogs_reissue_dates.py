@@ -113,3 +113,67 @@ class DiscogsReissueDateTests(unittest.TestCase):
                 self.assertEqual([(d.state, d.existing_values) for d in proposal.decisions if d.field == "%DATE%"],
                                  [("UNRESOLVED", ("2019",))])
                 self.assertTrue(any(d.field == "%TITLE%" and d.proposed_values == ("Afterlight",) for d in proposal.decisions))
+
+    def test_standalone_release_without_master_uses_edition_date(self):
+        for released, expected in (
+            ("2011-07-18", [("%DATE%", "SET", ("2011",)), ("%RELEASE DATE%", "SET", ("2011-07-18",))]),
+            ("2011-07-00", [("%DATE%", "SET", ("2011",)), ("%RELEASE DATE%", "KEEP", None)]),
+        ):
+            with self.subTest(released=released):
+                selected = release_payload(20, released, (("1", "Koko (R3hab Remix)", "5:14"),))
+                selected.pop("master_id")
+                with patch("urllib.request.urlopen", return_value=BytesIO(json.dumps(selected).encode())) as fetch:
+                    edition = load_release("https://www.discogs.com/release/20").edition
+                self.assertEqual(fetch.call_count, 1)
+                local = LocalFile("Koko.flac", {"%DATE%": ("2011",)})
+                proposal = propose_metadata(ReleaseContext(
+                    (local,), frozenset({local.file_id}), edition, {local.file_id: edition.tracks[0].track_id},
+                    membership_complete=True,
+                ), MetadataPolicy())
+                expected_state = "KEEP" if expected[0][2] == ("2011",) else expected[0][1]
+                self.assertEqual([(d.field, d.state, d.proposed_values) for d in proposal.decisions
+                                  if d.field in ("%DATE%", "%RELEASE DATE%")],
+                                 [(expected[0][0], expected_state, expected[0][2]), expected[1]])
+
+    def test_standalone_reissue_without_master_stays_unresolved(self):
+        selected = release_payload(20, "2020-06-12", (("1", "Afterlight", "6:24"),))
+        selected.pop("master_id")
+        selected["formats"] = [{"name": "File", "descriptions": ["Reissue"]}]
+        with patch("urllib.request.urlopen", return_value=BytesIO(json.dumps(selected).encode())):
+            edition = load_release("https://www.discogs.com/release/20").edition
+        local = LocalFile("Afterlight.flac", {"%DATE%": ("2019",)})
+        proposal = propose_metadata(ReleaseContext(
+            (local,), frozenset({local.file_id}), edition, {local.file_id: edition.tracks[0].track_id},
+            membership_complete=True,
+        ), MetadataPolicy())
+        self.assertEqual([(d.state, d.existing_values, d.proposed_values) for d in proposal.decisions
+                          if d.field in ("%DATE%", "%RELEASE DATE%")],
+                         [("UNRESOLVED", ("2019",), None), ("UNRESOLVED", None, None)])
+
+    def test_master_with_multiple_earliest_editions_resolves_selected_earliest_edition(self):
+        for versions in (
+            [{"id": 10, "released": "2011"}, {"id": 20, "released": "2011"}],
+            [{"id": 10, "released": "2011-07-18"}, {"id": 20, "released": "2011-07-18"}],
+        ):
+            with self.subTest(versions=versions):
+                selected = release_payload(20, "2011-07-18", (("1", "Koko (R3hab Remix)", "5:14"),))
+                proposal = preview_dates(selected, {}, versions)
+                self.assertEqual([(d.field, d.state, d.proposed_values, d.evidence.release_id) for d in proposal.decisions
+                                  if d.field in ("%DATE%", "%RELEASE DATE%")],
+                                 [("%DATE%", "SET", ("2011",), "20"),
+                                  ("%RELEASE DATE%", "SET", ("2011-07-18",), "20")])
+
+    def test_same_year_earlier_edition_with_different_tracklist_uses_selected_date(self):
+        original = release_payload(10, "2011", (("1", "Koko", "6:00"),))
+        selected = release_payload(20, "2011-07-18", (
+            ("1", "Koko (Bingo Players Remix)", "5:30"),
+            ("2", "Koko (R3hab Remix)", "5:14"),
+            ("3", "Koko (Olav Basoski Remix)", "6:10"),
+        ))
+        proposal = preview_dates(selected, original, [
+            {"id": 10, "released": "2011"}, {"id": 20, "released": "2011-07-18"},
+        ])
+        self.assertEqual([(d.field, d.state, d.proposed_values, d.evidence.release_id) for d in proposal.decisions
+                          if d.field in ("%DATE%", "%RELEASE DATE%")],
+                         [("%DATE%", "SET", ("2011",), "20"),
+                          ("%RELEASE DATE%", "SET", ("2011-07-18",), "20")])

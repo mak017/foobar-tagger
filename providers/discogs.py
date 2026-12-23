@@ -67,6 +67,25 @@ class DiscogsError(ValueError):
 MAX_IMAGE_DOWNLOAD = 32 * 1024 * 1024
 _LATER_OR_NONRETAIL = frozenset({"reissue", "repress", "promo", "advance", "test pressing",
                                 "unofficial release", "partially unofficial"})
+_REISSUE_OR_REPRESS = frozenset({"reissue", "repress"})
+
+
+@dataclass(frozen=True)
+class _MasterVersions:
+    candidates: dict[str, str]
+    years: frozenset[str]
+    pages: int
+
+
+def _format_labels(edition: Edition) -> frozenset[str]:
+    formats = edition.release_type_evidence
+    if formats is None:
+        return frozenset()
+    return frozenset(
+        label.casefold()
+        for descriptions in (formats.edition_descriptions, *formats.formats)
+        for label in descriptions
+    )
 
 
 def _image_url(url: str) -> bool:
@@ -333,7 +352,7 @@ def _parse_release(data: dict[str, object], release_id: str) -> DiscogsRelease:
     styles = data.get("styles")
     genre_sources = ()
     if isinstance(styles, list) and styles and all(isinstance(style, str) and style.strip() for style in styles):
-        genre_sources = (GenreSource("discogs", release_id, tuple(styles)),)
+        genre_sources = (GenreSource("discogs", release_id, tuple(style.strip() for style in styles)),)
 
     released, year = _date_value(data.get("released")), data.get("year")
     if released is None and type(year) is int and 1000 <= year <= 9999:
@@ -352,13 +371,16 @@ def _parse_release(data: dict[str, object], release_id: str) -> DiscogsRelease:
 
 
 def _date_value(value: object) -> str | None:
+    if type(value) is int and 1000 <= value <= 9999:
+        return str(value)
     if not isinstance(value, str):
         return None
-    if re.fullmatch(r"[1-9][0-9]{3}(?:-(?:0[0-9]|1[0-2])(?:-00)?)?", value):
-        return value[:4]
-    if re.fullmatch(r"[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}", value):
+    text = value.strip()
+    if re.fullmatch(r"[1-9][0-9]{3}(?:-(?:0[0-9]|1[0-2])(?:-00)?)?", text):
+        return text[:4]
+    if re.fullmatch(r"[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}", text):
         try:
-            return date.fromisoformat(value).isoformat()
+            return date.fromisoformat(text).isoformat()
         except ValueError:
             pass
     return None
@@ -368,7 +390,7 @@ def _clearly_earlier(first: str, second: str) -> bool:
     return first[:4] < second[:4] or (len(first) == len(second) == 10 and first < second)
 
 
-def _original_candidate(master_id: int) -> tuple[str, str] | None:
+def _master_versions(master_id: int) -> _MasterVersions | None:
     url = f"https://api.discogs.com/masters/{master_id}/versions?sort=released&sort_order=asc&per_page=100"
     data = _json(_request(url, "application/json"), f"versions of master {master_id}")
     if not isinstance(data, dict) or not isinstance(data.get("versions"), list):
@@ -397,25 +419,57 @@ def _original_candidate(master_id: int) -> tuple[str, str] | None:
             if key in candidates and candidates[key] != released:
                 return None
             candidates[key] = released
-    if not candidates:
+    return _MasterVersions(candidates, frozenset(years), pages)
+
+
+def _unique_earliest_candidate(versions: _MasterVersions) -> tuple[str, str] | None:
+    if not versions.candidates:
         return None
-    candidate = min(candidates, key=candidates.__getitem__)
-    released = candidates[candidate]
-    if pages > 1 and max(years) <= released[:4]:
+    candidate = min(versions.candidates, key=versions.candidates.__getitem__)
+    released = versions.candidates[candidate]
+    if versions.pages > 1 and max(versions.years) <= released[:4]:
         return None
     if any(other != candidate and not _clearly_earlier(released, other_date)
-           for other, other_date in candidates.items()):
+           for other, other_date in versions.candidates.items()):
         return None
     return candidate, released
+
+
+def _is_among_earliest_retail(edition: Edition, edition_date: str, versions: _MasterVersions) -> bool:
+    if _format_labels(edition) & _LATER_OR_NONRETAIL:
+        return False
+    if versions.pages > 1 and (not versions.years or max(versions.years) <= edition_date[:4]):
+        return False
+    for other_id, other_date in versions.candidates.items():
+        if other_id == edition.release_id:
+            if _clearly_earlier(other_date, edition_date) or _clearly_earlier(edition_date, other_date):
+                return False
+            continue
+        if (other_date[:4] < edition_date[:4]
+                or _clearly_earlier(other_date, edition_date)
+                or (len(edition_date) == 4 and len(other_date) == 10 and other_date[:4] == edition_date)):
+            return False
+    return True
 
 
 def _resolve_dates(master_id: object, edition: Edition) -> ReleaseDates:
     dates = edition.dates or ReleaseDates()
     if type(master_id) is not int or master_id < 1:
-        return replace(dates, relationship_reason="Discogs did not link this edition to a master for comparison. Confirm the applicable date.")
+        if _format_labels(edition) & _REISSUE_OR_REPRESS:
+            return replace(dates, relationship_reason="This edition is marked as a reissue or repress, and Discogs links no master release for comparison. Confirm the applicable date.")
+        if dates.edition_date is None:
+            return replace(dates, relationship_reason="Discogs does not provide a release date for this edition.")
+        return replace(dates, content_relationship="original",
+                       relationship_reason="Use this edition's date. Discogs lists no master release for comparison.")
     try:
-        candidate = _original_candidate(master_id)
+        versions = _master_versions(master_id)
+        if versions is None:
+            return replace(dates, relationship_reason="Discogs does not identify one earliest dated original edition. Confirm the applicable date.")
+        candidate = _unique_earliest_candidate(versions)
         if candidate is None:
+            if dates.edition_date and _is_among_earliest_retail(edition, dates.edition_date.value, versions):
+                return replace(dates, content_relationship="original",
+                               relationship_reason="Use this edition's date. It is among the earliest retail editions of this Discogs master.")
             return replace(dates, relationship_reason="Discogs does not identify one earliest dated original edition. Confirm the applicable date.")
         original_id, listed_date = candidate
         original = edition
@@ -427,9 +481,7 @@ def _resolve_dates(master_id: object, edition: Edition) -> ReleaseDates:
     except DiscogsError as exc:
         return replace(dates, relationship_reason=f"Original release lookup was unavailable. {exc}")
 
-    formats = original.release_type_evidence
-    if formats and any(label.casefold() in _LATER_OR_NONRETAIL
-                       for descriptions in (formats.edition_descriptions, *formats.formats) for label in descriptions):
+    if _format_labels(original) & _LATER_OR_NONRETAIL:
         return replace(dates, relationship_reason="Discogs format descriptions do not support the earliest listing as an original edition.")
     original_date = original.dates.edition_date if original.dates else None
     if original_date is None or _clearly_earlier(original_date.value, listed_date) or _clearly_earlier(listed_date, original_date.value):
@@ -437,13 +489,15 @@ def _resolve_dates(master_id: object, edition: Edition) -> ReleaseDates:
     if original_id == edition.release_id:
         return replace(dates, content_relationship="original",
                        relationship_reason="Use the date of the earliest supported Discogs edition.")
+    relationship = compare_release_content(edition, original)
+    if relationship == "changed":
+        return ReleaseDates(dates.edition_date, original_date, "changed",
+                            f"Use this edition's date. Its tracklist differs from the original Discogs release {original_id}.")
     if dates.edition_date and not _clearly_earlier(original_date.value, dates.edition_date.value):
         return replace(dates, original_date=original_date,
                        relationship_reason="Discogs dates do not establish that the comparison edition came first.")
-    relationship = compare_release_content(edition, original)
     reason = {
         "unchanged": f"Use the date of Discogs release {original_id}. The complete tracklists support the same recordings and order.",
-        "changed": f"Use this edition's date. Its tracklist differs from the original Discogs release {original_id}.",
         "unknown": f"Discogs release {original_id} has insufficient or conflicting recording evidence. Confirm the applicable date.",
     }[relationship]
     return ReleaseDates(dates.edition_date, original_date, relationship, reason)

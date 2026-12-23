@@ -729,7 +729,7 @@ class ReviewWindow:
         automatic, change, delete, keep = "Use edition evidence", "Set selected styles", "Remove genres", "Keep existing genres"
         mode = keep if self.genre_action == "skip" else delete if self.genre_action == "delete" else change if self.manual_styles else automatic
         result = self._edit("Release styles", (("Action for the whole release", mode),
-            (f"Discogs styles: {', '.join(styles) or 'None supplied'}\nAccepted vocabulary (comma separated)", ", ".join(sorted(self.policy.accepted_styles))),
+            (f"Discogs styles: {', '.join(styles) or 'None supplied'}\nAccepted vocabulary (optional, comma separated; blank accepts Discogs styles)", ", ".join(sorted(self.policy.accepted_styles))),
             ("Selected styles (comma separated)", ", ".join(self.manual_styles or ())),
         ), choices=(automatic, change, delete, keep))
         if result is not None:

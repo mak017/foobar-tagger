@@ -37,7 +37,7 @@ class EditionDetailTests(unittest.TestCase):
             for path in (selected, unselected):
                 write_track(path, "Trance")
             flac = FLAC(str(selected))
-            flac["LABEL"] = "Stale Label"
+            flac["ORGANIZATION"] = "Stale Label"
             flac["X-KEEP"] = "Keep"
             flac.save()
             original = unselected.read_bytes()
@@ -51,12 +51,12 @@ class EditionDetailTests(unittest.TestCase):
 
             self.assertEqual({r.field for r in result.fields if r.status == "changed"}, FIELDS)
             written = FLAC(str(selected))
-            self.assertEqual(written["ORGANIZATION"], ["Signal Records", "Second Imprint"])
+            self.assertEqual(written["LABEL"], ["Signal Records", "Second Imprint"])
             self.assertEqual(written["CATALOGNUMBER"], ["SG-01", "Blue 02"])
             self.assertEqual(written["RELEASECOUNTRY"], ["UK & Europe"])
             self.assertEqual(written["MEDIATYPE"], ["LP"])
             self.assertEqual(written["X-KEEP"], ["Keep"])
-            self.assertNotIn("LABEL", written)
+            self.assertNotIn("ORGANIZATION", written)
             self.assertEqual(unselected.read_bytes(), original)
 
     def test_missing_mixed_and_unmapped_evidence_preserve_existing_tags(self):

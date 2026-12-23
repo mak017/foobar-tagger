@@ -163,6 +163,41 @@ class GenreTests(unittest.TestCase):
         self.assertEqual(result.decisions[0].evidence.original_value, source.styles)
         self.assertIn("genres", result.evaluated_rules)
 
+    def test_default_policy_accepts_valid_discogs_styles_and_mapped_store_categories(self):
+        default_policy = MetadataPolicy()
+        discogs = release_context((
+            GenreSource("discogs", "123", ("Progressive House", "House", "Progressive House")),
+        ))
+        resolved = propose_metadata(discogs, default_policy)
+        self.assertEqual([(d.file_id, d.state, d.proposed_values) for d in resolved.decisions], [
+            ("a", "SET", ("Progressive House, House",)),
+            ("b", "SET", ("Progressive House, House",)),
+        ])
+        self.assertEqual(resolved.issues, ())
+
+        mapped = release_context((
+            GenreSource("discogs", "123", ()),
+            GenreSource("beatport", "456", ("Melodic House & Techno",)),
+        ))
+        mapped_result = propose_metadata(mapped, default_policy)
+        self.assertEqual([d.proposed_values for d in mapped_result.decisions], [
+            ("Progressive House",), ("Progressive House",),
+        ])
+        self.assertEqual(mapped_result.issues, ())
+
+        cases = (
+            ((), "GENRE_EVIDENCE_REQUIRED"),
+            ((GenreSource("beatport", "456", ("Unmapped category",)),), "GENRE_MAPPING_REQUIRED"),
+            ((GenreSource("discogs", "123", ("",)),), "GENRE_STYLE_NOT_ACCEPTED"),
+            ((GenreSource("discogs", "123", ("House, Trance",)),), "GENRE_STYLE_NOT_ACCEPTED"),
+            ((GenreSource("discogs", "123", (" House",)),), "GENRE_STYLE_NOT_ACCEPTED"),
+        )
+        for sources, code in cases:
+            with self.subTest(code=code, sources=sources):
+                rejected = propose_metadata(release_context(sources), default_policy)
+                self.assertTrue(all(d.state == "UNRESOLVED" for d in rejected.decisions))
+                self.assertEqual(rejected.issues[0].code, code)
+
 
 if __name__ == "__main__":
     unittest.main()

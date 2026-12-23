@@ -57,7 +57,7 @@ The names below are logical foobar2000 fields; physical FLAC, ID3, and MP4 mappi
 | Disc | `%DISCNUMBER%` | Multi-disc CD/DVD only | Numeric disc index. Never present on Vinyl/LP or WEB. |
 | Total discs | `%TOTALDISCS%` | Multi-disc CD/DVD only | Required with disc number. Never present on Vinyl/LP or WEB. |
 | BPM | `%BPM%` | Requested; may be unavailable | Numeric value from applicable provider evidence. Leave unresolved if unavailable; a later external foobar BPM analysis may supplement it. |
-| Label | `%LABEL%` / `ORGANIZATION` | Required when applicable | Record label. May be omitted for self-releases or an explicitly absent label; missing evidence does not justify deleting existing data. |
+| Label | `%LABEL%` | Required when applicable | Record label (FLAC `LABEL`, since foobar2000 maps `ORGANIZATION` to `PUBLISHER`). May be omitted for self-releases or an explicitly absent label; missing evidence does not justify deleting existing data. |
 | Catalog # | `%CATALOGNUMBER%` | Requested; may be unavailable | Edition-specific catalog code. Folder brackets provide a clue requiring verification. |
 | Release Type | `%RELEASETYPE%` | Required | Exactly one value from section 8; unresolved cases require review. |
 | Release Date | `%RELEASE DATE%` | Optional | Complete `YYYY-MM-DD` only, identical across the release. No partial dates or fabricated day/month. |
