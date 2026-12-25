@@ -53,7 +53,7 @@ grow with the implemented behaviors, rather than scaffolding every field now.
 | `MetadataPolicy` | Accepted Discogs-style vocabulary and explicit store-style mappings. Initially include the approved `Melodic House & Techno` to `Progressive House` mapping. |
 
 Logical field keys use the exact spelling from PLAN.md, including `%GENRE%`,
-`%ALBUM ARTIST%`, and `%RELEASE DATE%`. Existing tag values are sequences of text
+`%ALBUM ARTIST%`, and `%ORIGINAL RELEASE DATE%`. Existing tag values are sequences of text
 values, so absent, empty, and multi-valued tags remain distinguishable. The
 writer later translates logical values into physical format-specific fields.
 

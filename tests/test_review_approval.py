@@ -17,9 +17,9 @@ class ReviewApprovalTests(unittest.TestCase):
         approval.toggle(("a", "%DATE%"))
 
         self.assertEqual({(decision.file_id, decision.field) for decision in approval.selected()}, {
-            ("a", "%DATE%"), ("a", "%RELEASE DATE%"), ("b", "%DATE%"), ("b", "%RELEASE DATE%"),
+            ("a", "%DATE%"), ("a", "%ORIGINAL RELEASE DATE%"), ("b", "%DATE%"), ("b", "%ORIGINAL RELEASE DATE%"),
             ("a", "%TRACKNUMBER%"),
         })
-        approval.toggle(("b", "%RELEASE DATE%"))
+        approval.toggle(("b", "%ORIGINAL RELEASE DATE%"))
         self.assertEqual([(decision.file_id, decision.field) for decision in approval.selected()], [("a", "%TRACKNUMBER%")])
         self.assertEqual(ReviewApproval(proposal).selected(), ())

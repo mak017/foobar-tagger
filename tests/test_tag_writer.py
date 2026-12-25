@@ -116,8 +116,11 @@ class TagWriterTests(unittest.TestCase):
             first, second = Path(tmp) / "First.flac", Path(tmp) / "Second.flac"
             for path in (first, second):
                 write_track(path, "Trance")
+                legacy = FLAC(str(path))
+                legacy["RELEASE DATE"] = "2020-01-01"
+                legacy.save()
             local, proposal = review([first, second], date="2020-06-12")
-            dates = tuple(decision for decision in proposal.decisions if decision.field in ("%DATE%", "%RELEASE DATE%"))
+            dates = tuple(decision for decision in proposal.decisions if decision.field in ("%DATE%", "%ORIGINAL RELEASE DATE%"))
             before = [path.read_bytes() for path in (first, second)]
 
             with self.assertRaisesRegex(InvalidApproval, "complete linked changes"):
@@ -130,7 +133,8 @@ class TagWriterTests(unittest.TestCase):
             for path in (first, second):
                 written = FLAC(str(path))
                 self.assertEqual(written["DATE"], ["2020"])
-                self.assertEqual(written["RELEASE DATE"], ["2020-06-12"])
+                self.assertEqual(written["ORIGINAL RELEASE DATE"], ["2020-06-12"])
+                self.assertNotIn("RELEASE DATE", written)
 
     def test_reports_partial_replacement_and_actual_genre_inconsistency(self):
         with TemporaryDirectory() as tmp:

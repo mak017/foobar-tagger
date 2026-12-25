@@ -26,8 +26,8 @@ class ReleaseDateTests(unittest.TestCase):
         from core.rules_engine import ManualDate
 
         context = date_context(ReleaseDates(), files=(
-            LocalFile("a", {"%DATE%": ("2020",), "%RELEASE DATE%": ("2020-01-01",)}),
-            LocalFile("b", {"%DATE%": ("2020",), "%RELEASE DATE%": ("2020-01-01",)}),
+            LocalFile("a", {"%DATE%": ("2020",), "%ORIGINAL RELEASE DATE%": ("2020-01-01",)}),
+            LocalFile("b", {"%DATE%": ("2020",), "%ORIGINAL RELEASE DATE%": ("2020-01-01",)}),
         ), selected=("a",))
         blocked = propose_metadata(replace(context, manual_date=ManualDate("2020", True)), MetadataPolicy())
         self.assertTrue(all(d.state == "UNRESOLVED" for d in blocked.decisions))
@@ -42,8 +42,8 @@ class ReleaseDateTests(unittest.TestCase):
             DateSource("discogs", "original", "2020-06-12"), "unknown",
         )
         context = date_context(dates, files=(
-            LocalFile("a", {"%DATE%": ("2020",), "%RELEASE DATE%": ("2020-06-12",)}),
-            LocalFile("b", {"%DATE%": ("2020",), "%RELEASE DATE%": ("2020-06-12",)}),
+            LocalFile("a", {"%DATE%": ("2020",), "%ORIGINAL RELEASE DATE%": ("2020-06-12",)}),
+            LocalFile("b", {"%DATE%": ("2020",), "%ORIGINAL RELEASE DATE%": ("2020-06-12",)}),
         ), selected=("a",))
         result = propose_metadata(context, MetadataPolicy())
         self.assertEqual([d.state for d in result.decisions], ["KEEP", "KEEP"])
@@ -57,18 +57,18 @@ class ReleaseDateTests(unittest.TestCase):
 
         dates = ReleaseDates(DateSource("discogs", "edition", "2020-06-12"), content_relationship="original")
         context = date_context(dates, files=(
-            LocalFile("a", {"%RELEASE DATE%": ("2020-06",)}),
-            LocalFile("b", {"%RELEASE DATE%": ("2020-06",)}),
+            LocalFile("a", {"%ORIGINAL RELEASE DATE%": ("2020-06",)}),
+            LocalFile("b", {"%ORIGINAL RELEASE DATE%": ("2020-06",)}),
         ))
         full = propose_metadata(replace(context, manual_date=ManualDate("2020-07-01")), MetadataPolicy())
         self.assertTrue(all(d.evidence.provider == "manual" for d in full.decisions))
         self.assertEqual(full.decisions[1].proposed_values, ("2020-07-01",))
         cleared = propose_metadata(replace(context, manual_date=ManualDate("2020", clear_exact_date=True)), MetadataPolicy())
         self.assertEqual([(d.field, d.state, d.proposed_values) for d in cleared.decisions], [
-            ("%DATE%", "SET", ("2020",)), ("%RELEASE DATE%", "DELETE", None),
-            ("%DATE%", "SET", ("2020",)), ("%RELEASE DATE%", "DELETE", None),
+            ("%DATE%", "SET", ("2020",)), ("%ORIGINAL RELEASE DATE%", "DELETE", None),
+            ("%DATE%", "SET", ("2020",)), ("%ORIGINAL RELEASE DATE%", "DELETE", None),
         ])
-        self.assertIn(("a", "%RELEASE DATE%", None), cleared.approval_groups[0].linked_changes)
+        self.assertIn(("a", "%ORIGINAL RELEASE DATE%", None), cleared.approval_groups[0].linked_changes)
         invalid = propose_metadata(replace(context, manual_date=ManualDate("2020-07")), MetadataPolicy())
         self.assertTrue(all(d.state == "UNRESOLVED" for d in invalid.decisions))
 
@@ -77,11 +77,11 @@ class ReleaseDateTests(unittest.TestCase):
         for existing in ("2020-06-12", "2020-06", "2019-01-01"):
             with self.subTest(existing=existing):
                 context = date_context(dates, files=(
-                    LocalFile("a", {"%DATE%": ("2020",), "%RELEASE DATE%": (existing,)}),
-                    LocalFile("b", {"%DATE%": ("2020",), "%RELEASE DATE%": (existing,)}),
+                    LocalFile("a", {"%DATE%": ("2020",), "%ORIGINAL RELEASE DATE%": (existing,)}),
+                    LocalFile("b", {"%DATE%": ("2020",), "%ORIGINAL RELEASE DATE%": (existing,)}),
                 ))
                 result = propose_metadata(context, MetadataPolicy())
-                exact = [d for d in result.decisions if d.field == "%RELEASE DATE%"]
+                exact = [d for d in result.decisions if d.field == "%ORIGINAL RELEASE DATE%"]
                 self.assertTrue(all(d.state == "UNRESOLVED" for d in exact))
                 self.assertTrue(all(d.existing_values == (existing,) for d in exact))
                 self.assertTrue(all(d.proposed_values is None for d in exact))
@@ -95,8 +95,8 @@ class ReleaseDateTests(unittest.TestCase):
         group = result.approval_groups[0]
         self.assertEqual(group.file_ids, ("a", "b"))
         self.assertEqual(group.linked_changes, (
-            ("a", "%DATE%", ("2020",)), ("a", "%RELEASE DATE%", ("2020-02-29",)),
-            ("b", "%DATE%", ("2020",)), ("b", "%RELEASE DATE%", ("2020-02-29",)),
+            ("a", "%DATE%", ("2020",)), ("a", "%ORIGINAL RELEASE DATE%", ("2020-02-29",)),
+            ("b", "%DATE%", ("2020",)), ("b", "%ORIGINAL RELEASE DATE%", ("2020-02-29",)),
         ))
 
     def test_date_changes_respect_membership_mapping_and_unselected_siblings(self):
@@ -136,8 +136,8 @@ class ReleaseDateTests(unittest.TestCase):
         ))
         result = propose_metadata(context, MetadataPolicy())
         self.assertEqual([(d.field, d.state, d.proposed_values) for d in result.decisions], [
-            ("%DATE%", "SET", ("2020",)), ("%RELEASE DATE%", "KEEP", None),
-            ("%DATE%", "SET", ("2020",)), ("%RELEASE DATE%", "KEEP", None),
+            ("%DATE%", "SET", ("2020",)), ("%ORIGINAL RELEASE DATE%", "KEEP", None),
+            ("%DATE%", "SET", ("2020",)), ("%ORIGINAL RELEASE DATE%", "KEEP", None),
         ])
 
     def test_uncertain_relationship_or_missing_date_preserves_existing_values(self):
@@ -150,7 +150,7 @@ class ReleaseDateTests(unittest.TestCase):
         for dates in cases:
             with self.subTest(dates=dates):
                 context = date_context(dates, files=(
-                    LocalFile("a", {"%DATE%": ("2001",), "%RELEASE DATE%": ("2001-01-02",)}),
+                    LocalFile("a", {"%DATE%": ("2001",), "%ORIGINAL RELEASE DATE%": ("2001-01-02",)}),
                     LocalFile("b", {}),
                 ))
                 result = propose_metadata(context, MetadataPolicy())
@@ -182,9 +182,9 @@ class ReleaseDateTests(unittest.TestCase):
         result = propose_metadata(date_context(dates), MetadataPolicy())
         self.assertEqual([(d.file_id, d.field, d.state, d.proposed_values) for d in result.decisions], [
             ("a", "%DATE%", "SET", ("2020",)),
-            ("a", "%RELEASE DATE%", "SET", ("2020-06-12",)),
+            ("a", "%ORIGINAL RELEASE DATE%", "SET", ("2020-06-12",)),
             ("b", "%DATE%", "SET", ("2020",)),
-            ("b", "%RELEASE DATE%", "SET", ("2020-06-12",)),
+            ("b", "%ORIGINAL RELEASE DATE%", "SET", ("2020-06-12",)),
         ])
         self.assertTrue(all(d.evidence.release_id == "edition" for d in result.decisions))
         self.assertTrue(all(d.evidence.original_value == "2020-06-12" for d in result.decisions))

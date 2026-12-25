@@ -194,10 +194,10 @@ replaces it. Results report individual changed, failed, and skipped fields and
 flag release-wide inconsistencies after partial application.
 
 The current writer uses FLAC Vorbis comments `ARTIST`, `TITLE`, `ALBUM`,
-`ALBUMARTIST`, `RELEASETYPE`, `DATE`, `RELEASE DATE`, `GENRE`, `TRACKNUMBER`, `TOTALTRACKS`,
+`ALBUMARTIST`, `RELEASETYPE`, `DATE`, `ORIGINAL RELEASE DATE`, `GENRE`, `TRACKNUMBER`, `TOTALTRACKS`,
 `DISCNUMBER`, `TOTALDISCS`, `VINYLSIDE`, `VINYLTRACKNUMBER`, `LABEL`,
 `CATALOGNUMBER`, `RELEASECOUNTRY`, `MEDIATYPE`, `DISCSUBTITLE`, and `BPM` for the implemented rules.
-It recognizes `ALBUM ARTIST`, `TRACKTOTAL`, `DISCTOTAL`, and `ORGANIZATION`
+It recognizes `ALBUM ARTIST`, `TRACKTOTAL`, `DISCTOTAL`, `ORGANIZATION`, and `RELEASE DATE`
 as aliases and removes them when an approved change replaces or
 deletes their logical field. (foobar2000 maps `ORGANIZATION` to `PUBLISHER`.) The mappings have been round-tripped with Mutagen
 on disposable FLACs. Checking them in foobar2000 remains pending.
@@ -396,7 +396,7 @@ value)` facts and an evidenced `content_relationship`.
 Date facts accept a valid four-digit year or complete calendar date. The Discogs
 loader retains only the year from approximate dates such as `1998-02-00`.
 If a source establishes only a year, represent that fact as `YYYY`; never insert
-a guessed day/month. `%DATE%` receives the year and `%RELEASE DATE%` receives only
+a guessed day/month. `%DATE%` receives the year and `%ORIGINAL RELEASE DATE%` receives only
 a complete date. The same values apply to every release track.
 
 ```python

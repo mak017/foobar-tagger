@@ -647,7 +647,7 @@ class ReviewWindow:
         return self.diff.rows.get(selection[0]) if selection else None
 
     def _editable(self, decision: FieldDecision) -> bool:
-        if decision.field in ("%DATE%", "%RELEASE DATE%", "%GENRE%", "%RELEASETYPE%"):
+        if decision.field in ("%DATE%", "%ORIGINAL RELEASE DATE%", "%GENRE%", "%RELEASETYPE%"):
             return True
         return decision.file_id in self.mapping and (
             decision.field in EDITABLE_TEXT_FIELDS or decision.field in ("%VINYLSIDE%", "%VINYLTRACKNUMBER%")
@@ -658,7 +658,7 @@ class ReviewWindow:
         if (decision is None or not self._editable(decision) or self.busy or self._artwork_writing()
                 or self.needs_refresh or not self.confirmed.get() or self.release is None):
             return
-        if decision.field in ("%DATE%", "%RELEASE DATE%"):
+        if decision.field in ("%DATE%", "%ORIGINAL RELEASE DATE%"):
             self._edit_date()
         elif decision.field == "%GENRE%":
             self._edit_styles()

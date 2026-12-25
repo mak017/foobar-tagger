@@ -60,7 +60,7 @@ The names below are logical foobar2000 fields; physical FLAC, ID3, and MP4 mappi
 | Label | `%LABEL%` | Required when applicable | Record label (FLAC `LABEL`, since foobar2000 maps `ORGANIZATION` to `PUBLISHER`). May be omitted for self-releases or an explicitly absent label; missing evidence does not justify deleting existing data. |
 | Catalog # | `%CATALOGNUMBER%` | Requested; may be unavailable | Edition-specific catalog code. Folder brackets provide a clue requiring verification. |
 | Release Type | `%RELEASETYPE%` | Required | Exactly one value from section 8; unresolved cases require review. |
-| Release Date | `%RELEASE DATE%` | Optional | Complete `YYYY-MM-DD` only, identical across the release. No partial dates or fabricated day/month. |
+| Release Date | `%ORIGINAL RELEASE DATE%` | Optional | Complete `YYYY-MM-DD` only, identical across the release. No partial dates or fabricated day/month. |
 | Release Country | `%RELEASECOUNTRY%` | Optional | Country of the selected edition, not a different edition's country. |
 | Artist Country | `%ARTISTCOUNTRY%` | Optional | Only reliable explicit evidence about the primary act; ignore featured collaborators. Omit for multinational acts. Never infer from label/release location, names, or members' nationalities. Dedicated research is deferred. |
 | Media Type | `%MEDIATYPE%` | Optional | Exactly `WEB`, `CD`, `Vinyl`, `LP`, or `DVD`; verify folder clues against the edition. |
@@ -70,13 +70,13 @@ The names below are logical foobar2000 fields; physical FLAC, ID3, and MP4 mappi
 
 ### 5. Release-wide dates
 
-Dates describe the release, not individual tracks. All tracks share the same `%DATE%` and, when known, complete `%RELEASE DATE%`.
+Dates describe the release, not individual tracks. All tracks share the same `%DATE%` and, when known, complete `%ORIGINAL RELEASE DATE%`.
 
 - A reissue with the same recordings and tracklist retains the original release date. Packaging, format changes, and remastering alone do not reset it.
 - Added tracks, substituted recordings, or new mixes make a distinct release using its own release date.
 - Example: a 2020 edition adding a remix first released in 2005 to a release originally issued in 1998 uses 2020, not 1998 or 2005, for every track.
-- If only the year is supported, write `%DATE%=YYYY` and leave an empty `%RELEASE DATE%` unset. Preserve and flag an existing disputed value rather than silently clearing it.
-- Never invent a day/month or store `YYYY` / `YYYY-MM` in `%RELEASE DATE%`. Existing invalid partial values must be exposed for explicit correction or deletion.
+- If only the year is supported, write `%DATE%=YYYY` and leave an empty `%ORIGINAL RELEASE DATE%` unset. Preserve and flag an existing disputed value rather than silently clearing it.
+- Never invent a day/month or store `YYYY` / `YYYY-MM` in `%ORIGINAL RELEASE DATE%`. Existing invalid partial values must be exposed for explicit correction or deletion.
 - Apply the partial-selection consistency rule in section 2.
 
 ### 6. Release-wide Discogs-style genres

@@ -20,7 +20,7 @@ from core.rules_engine import FieldDecision, MetadataProposal
 
 
 DecisionKey = tuple[str, str]
-RELEASE_FIELDS = {"%DATE%": ("%DATE%", "%RELEASE DATE%"), "%GENRE%": ("%GENRE%",)}
+RELEASE_FIELDS = {"%DATE%": ("%DATE%", "%ORIGINAL RELEASE DATE%"), "%GENRE%": ("%GENRE%",)}
 STAGING_PREFIX = ".foobar-tagger-"
 STAGING_SUFFIX = ".flac.tmp"
 COVER_STAGING_SUFFIX = ".cover.tmp"

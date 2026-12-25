@@ -642,7 +642,7 @@ def propose_metadata(context: ReleaseContext, policy: MetadataPolicy) -> Metadat
         evaluated_rules.append("release_dates")
         for file in context.files:
             if file.file_id in context.selected_file_ids:
-                for tag in ("%DATE%", "%RELEASE DATE%"):
+                for tag in ("%DATE%", "%ORIGINAL RELEASE DATE%"):
                     existing = file.tags.get(tag)
                     decisions.append(FieldDecision(file.file_id, tag, existing, existing, "KEEP",
                                                    Evidence("manual", edition.release_id, None),
@@ -674,12 +674,12 @@ def propose_metadata(context: ReleaseContext, policy: MetadataPolicy) -> Metadat
             date_problem = ("DATE_VALUE_INVALID", "Use a valid YYYY year or complete calendar date YYYY-MM-DD.")
         if date_problem is None and date_source is not None and context.manual_date and context.manual_date.clear_exact_date and len(date_source.value) != 4:
             date_problem = ("DATE_MANUAL_CONFLICT", "Choose either a complete date or a year with explicit exact-date deletion.")
-        date_targets: dict[str, tuple[str, ...] | None] = {"%DATE%": (date_source.value[:4],), "%RELEASE DATE%": (date_source.value,)} if date_source and date_problem is None else {
-            "%DATE%": None, "%RELEASE DATE%": None,
+        date_targets: dict[str, tuple[str, ...] | None] = {"%DATE%": (date_source.value[:4],), "%ORIGINAL RELEASE DATE%": (date_source.value,)} if date_source and date_problem is None else {
+            "%DATE%": None, "%ORIGINAL RELEASE DATE%": None,
         }
         if date_source and date_problem is None and len(date_source.value) == 4:
-            date_targets["%RELEASE DATE%"] = None
-            if date_problem is None and not (context.manual_date and context.manual_date.clear_exact_date) and any("%RELEASE DATE%" in file.tags for file in context.files):
+            date_targets["%ORIGINAL RELEASE DATE%"] = None
+            if date_problem is None and not (context.manual_date and context.manual_date.clear_exact_date) and any("%ORIGINAL RELEASE DATE%" in file.tags for file in context.files):
                 date_problem = ("DATE_EXACT_UNCONFIRMED", "Year-only evidence cannot replace or delete an existing exact-date field; confirm or explicitly clear it.")
         date_conflicts: tuple[str, ...] = ()
         if date_problem is None:
@@ -699,7 +699,7 @@ def propose_metadata(context: ReleaseContext, policy: MetadataPolicy) -> Metadat
             issues.append(ReviewIssue(
                 date_problem[0], date_problem[1],
                 tuple(f.file_id for f in context.files if f.file_id in context.selected_file_ids) + date_conflicts,
-                ("%DATE%", "%RELEASE DATE%"),
+                ("%DATE%", "%ORIGINAL RELEASE DATE%"),
                 ("refresh_membership", "skip") if date_problem[0] == "MEMBERSHIP_INCOMPLETE" else
                 ("manual_mapping", "skip") if date_problem[0] == "DATE_MAPPING_UNCONFIRMED" else
                 ("expand_selection", "skip") if date_problem[0] == "DATE_SELECTION_CONFLICT" else
@@ -720,7 +720,7 @@ def propose_metadata(context: ReleaseContext, policy: MetadataPolicy) -> Metadat
                 ))
         date_changes = tuple(
             (d.file_id, d.field, d.proposed_values) for d in decisions
-            if d.field in ("%DATE%", "%RELEASE DATE%") and d.state in ("SET", "DELETE")
+            if d.field in ("%DATE%", "%ORIGINAL RELEASE DATE%") and d.state in ("SET", "DELETE")
         )
         year_target = date_targets["%DATE%"]
         if date_changes and year_target is not None:

@@ -100,7 +100,7 @@ class FlacAcceptanceTests(unittest.TestCase):
                              [(FRONT_COVER_TYPE, 1000, 1100, cover.data)])
             for path in (first, second):
                 audio = FLAC(str(path))
-                self.assertEqual([audio[tag] for tag in ("DATE", "RELEASE DATE", "GENRE")],
+                self.assertEqual([audio[tag] for tag in ("DATE", "ORIGINAL RELEASE DATE", "GENRE")],
                                  [["2024"], ["2024-08-01"], ["Trance"]])
             self.assertEqual(find_staged_files(inspect_release([root])), ())
 
